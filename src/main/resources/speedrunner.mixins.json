@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "speedrunner.mixin",
+  "compatibilityLevel": "JAVA_8",
+  "client": ["CameraMixin", "ClientPlayerMixin", "CommandTreeMixin", "LivingEntityAccess"],
+  "injectors": { "defaultRequire": 1 }
+}

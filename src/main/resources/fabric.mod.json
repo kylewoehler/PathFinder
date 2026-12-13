@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "speedrunner",
+  "version": "${version}",
+  "name": "SpeedRunner",
+  "description": "Sprint, jump and swim to a destination with /speedrun goto x y z.",
+  "environment": "client",
+  "mixins": ["speedrunner.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.16.7",
+    "minecraft": "1.16.1",
+    "java": ">=8"
+  }
+}
