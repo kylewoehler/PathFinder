@@ -1,6 +1,6 @@
-# SpeedRunner
+# PathFinder
 
-SpeedRunner is a client-side Fabric mod for Minecraft Java Edition 1.16.1. Give it a destination and it takes over player movement, sprinting, jumping, and swimming as needed to get there.
+PathFinder is a client-side Fabric mod for Minecraft Java Edition 1.16.1. Give it a destination and it takes over player movement, sprinting, jumping, and swimming as needed to get there.
 
 It uses A* pathfinding and simulates Minecraft movement using your position, velocity, and terrain. That lets it plan fast routes and time jumps and other inputs precisely.
 
