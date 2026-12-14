@@ -103,19 +103,17 @@ public final class Runner {
             return false;
         }
         BlockPos feet = new BlockPos(player.getPos());
+        int surface = -1;
         if (live.wet) {
-            int surface = terrain.surfaceY(feet.getX(), feet.getY(), feet.getZ());
+            surface = physics.surface(live);
             if (surface < 0) {
                 stop("Swimming requires open, still water.");
                 return false;
             }
             feet = new BlockPos(feet.getX(), surface, feet.getZ());
-            // Keep breathing during a multi-tick route search or a replan.
-            // An actual plan overwrites this with the selected stroke.
-            input.jumping = true;
-            if (live.eyes && live.air <= Physics.AIR_RESERVE + 20) {
+            if (needsAir(live)) {
                 plan = null;
-                return false;
+                return swimWhilePlanning(player, physics, live, surface);
             }
         }
         double distance = goal.getSquaredDistance(live.x, live.y + 0.5, live.z, true);
@@ -137,7 +135,7 @@ public final class Runner {
             if (!live.ground && !live.wet) return false;
             if (search == null) search = new RouteSearch(feet, goal, null);
             route = search.advance(terrain, System.nanoTime() + 2_000_000L);
-            if (route == null) return false;
+            if (route == null) return swimWhilePlanning(player, physics, live, surface);
             search = null;
             if (route.points.length < 2 && !route.complete) {
                 stop("No supported route to " + goal.toShortString() + " in loaded terrain.");
@@ -160,12 +158,35 @@ public final class Runner {
         if (plan == null) {
             if (live.ground || live.wet) {
                 resetRoute();
-                if (++retries > 10) stop("No safe input sequence found. Stopped.");
+                if (++retries > 10) {
+                    stop("No safe input sequence found. Stopped.");
+                    return false;
+                }
             }
-            return false;
+            return swimWhilePlanning(player, physics, live, surface);
         }
         retries = 0;
-        boolean sprint = plan.next(physics, live).apply(player);
+        return apply(player, live, plan.next(physics, live));
+    }
+
+    private boolean swimWhilePlanning(ClientPlayerEntity player, Physics physics, State live, int surface) {
+        if (surface < 0) return false;
+        boolean needsAir = needsAir(live);
+        boolean jump = live.swim ? physics.riseTicks(live, surface) > 0 : needsAir;
+        Physics.Keys cruise = new Physics.Keys(live.yaw, 0f, 1, 0, jump);
+        if (!needsAir) {
+            State next = new State(live);
+            if (!physics.step(next, cruise) || !next.wet) return false;
+        }
+        return apply(player, live, cruise);
+    }
+
+    private static boolean needsAir(State live) {
+        return live.eyes && live.air <= Physics.AIR_RESERVE + 20;
+    }
+
+    private boolean apply(ClientPlayerEntity player, State live, Physics.Keys keys) {
+        boolean sprint = keys.apply(player);
         camera.aim(live.yaw, live.pitch, player.yaw, player.pitch, System.nanoTime());
         return sprint;
     }

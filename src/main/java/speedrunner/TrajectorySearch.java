@@ -203,10 +203,19 @@ final class TrajectorySearch {
             trial(n, cruise, 3);
             if (exit || (!s.swim && s.ground)) {
                 trial(n, cruise, 1);
-                trial(n, new Action(yaw, 10, s.swim ? -15f : 0f), 10);
-                if (s.swim) trial(n, new Action(yaw, 10, -30f), 10);
+                if (s.swim) {
+                    trySwimExit(n, yaw, -15f);
+                    trySwimExit(n, yaw, -30f);
+                } else {
+                    trial(n, new Action(yaw, 10, 0f), 10);
+                }
             }
         }
+    }
+
+    private void trySwimExit(Node parent, float yaw, float pitch) {
+        Node landing = simulate(parent, new Action(yaw, 10, pitch), 10, false);
+        if (landing != null && landing.state.ground && !landing.state.wet) offer(landing);
     }
 
     private boolean nearBank(State s, Route route, int surface) {
@@ -290,7 +299,10 @@ final class TrajectorySearch {
 
     private void trial(Node parent, Action action, int duration, boolean runOff) {
         Node child = simulate(parent, action, duration, runOff);
-        if (child == null) return;
+        if (child != null) offer(child);
+    }
+
+    private void offer(Node child) {
         Node prior = seen.get(child.key);
         if (prior != null && prior.cost <= child.cost) return;
         seen.put(child.key, child);
@@ -317,10 +329,10 @@ final class TrajectorySearch {
                 return null;
             }
             if (parent.state.swim && !s.wet && !s.ground) {
-                // Price the landing, including any loss of sprint on re-entry.
-                // Otherwise a moment above the water gets the faster land estimate.
+                // Commit to leaving the water only if this jump reaches the bank.
                 Node breach = new Node(parent, s, action, last, ticks, cost, 0);
-                return simulate(breach, new Action(s.yaw, 1, 0, -1), 12, false);
+                Node landing = simulate(breach, new Action(s.yaw, 1, 0, -1), 12, false);
+                return landing != null && landing.state.ground && !landing.state.wet ? landing : null;
             }
             if (s.wet != parent.state.wet || s.swim != parent.state.swim) break;
             if (!s.wet && s.ground && (airborne || s.blocked)) {
